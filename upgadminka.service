@@ -1,0 +1,20 @@
+[Unit]
+Description=UPG Admin Reports
+After=network.target
+
+[Service]
+Type=simple
+# Відредагуйте під свій сервер: користувач, каталог, шлях до node.
+User=upgadminka
+WorkingDirectory=/opt/upgadminka
+Environment=NODE_ENV=production
+Environment=HOSTNAME=0.0.0.0
+EnvironmentFile=-/opt/upgadminka/.env
+ExecStart=/usr/bin/node server.js
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target
