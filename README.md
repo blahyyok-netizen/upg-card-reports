@@ -53,25 +53,36 @@ API віддає JSON, тому PDF-сторінка генерується ло
 
 ## Деплой на Linux-сервер
 
-1. У `.env` на сервері (каталог застосунку, напр. `/opt/upgadminka/.env`) мають бути UPG-креди та порт:
+### Варіант A — all-in-one (рекомендовано)
 
-   ```bash
-   UPG_LOGIN=<логін UPG>
-   UPG_PASSWORD=<пароль UPG>
-   PORT=3000
-   HOSTNAME=0.0.0.0
-   ```
+Одна команда на сервері (Debian/Ubuntu/Raspberry Pi OS) — поставить Node.js 20 LTS,
+склонує репо, збере білд, встановить systemd-юніт і запустить сервіс:
 
-2. На машині з репозиторієм:
+```bash
+curl -fsSL https://raw.githubusercontent.com/blahyyok-netizen/upg-card-reports/main/install.sh | sudo bash
+```
 
-   ```powershell
-   npm ci
-   npm run build
-   $env:DEPLOY_HOST='server.local'; $env:DEPLOY_USER='upgadminka'; $env:DEPLOY_DIR='/opt/upgadminka'
-   ./deploy.ps1
-   ```
+Змінні (необовʼязково): `INSTALL_DIR`, `SERVICE_USER`, `PORT`, `REPO_URL`, напр.
+`INSTALL_DIR=/srv/upg sudo -E bash install.sh`.
 
-Скрипт використовує `rsync`, не перезаписує `.env` на сервері, встановлює systemd-юніт `upgadminka.service`, явно перезапускає сервіс і перевіряє `GET /api/health` через `curl --fail`.
+### Варіант B — інкрементальне оновлення з Windows-машини
+
+```powershell
+npm ci
+npm run build
+$env:DEPLOY_HOST='server.local'; $env:DEPLOY_USER='upgadminka'; $env:DEPLOY_DIR='/opt/upgadminka'
+./deploy.ps1
+```
+
+Скрипт використовує `rsync`, не перезаписує `.env` на сервері і перевіряє
+`GET /api/health` через `curl --fail`.
+
+### Первинне налаштування через сайт
+
+`.env` створювати вручну не треба: відкрийте `http://<server-host>:3000/settings`,
+введіть `UPG_LOGIN`/`UPG_PASSWORD` (і за потреби Base URL) і натисніть «Зберегти в .env».
+Файл створиться на сервері автоматично, токен UPG оновиться без перезапуску.
+Доки логін не введено, сайт працює на вигаданих демо-даних.
 
 Доступ у локальній мережі: `http://<server-host>:3000`.
 

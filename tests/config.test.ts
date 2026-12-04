@@ -33,6 +33,23 @@ test('package start uses the standalone server', () => {
   assert.equal(packageJson.scripts.start, 'node .next/standalone/server.js');
 });
 
+test('install.sh is a self-contained all-in-one setup without hardcoded hosts', () => {
+  const script = read('install.sh');
+  assert.match(script, /set -euo pipefail/);
+  assert.match(script, /nodesource|nodejs/);
+  assert.match(script, /git clone/);
+  assert.match(script, /npm.*ci/);
+  assert.match(script, /npm.*run build/);
+  assert.match(script, /daemon-reload/);
+  assert.match(script, /systemctl enable/);
+  assert.match(script, /curl --fail.*api\/health/);
+  assert.match(script, /\/settings/);
+  assert.doesNotMatch(script, /192\.168\.\d+\.\d+/);
+  assert.doesNotMatch(script, /raspberrypi\.local/i);
+  assert.doesNotMatch(script, /\/home\/oleh|\/home\/pi\b/);
+  assert.doesNotMatch(script, /\bUser='?oleh'?/i);
+});
+
 test('security headers are configured without blocking inline print script', () => {
   const config = read('next.config.mjs');
   assert.match(config, /X-Content-Type-Options/);

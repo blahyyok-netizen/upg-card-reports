@@ -10,7 +10,7 @@ WorkingDirectory=/opt/upgadminka
 Environment=NODE_ENV=production
 Environment=HOSTNAME=0.0.0.0
 EnvironmentFile=-/opt/upgadminka/.env
-ExecStart=/usr/bin/node server.js
+ExecStart=/usr/bin/node .next/standalone/server.js
 Restart=always
 RestartSec=3
 NoNewPrivileges=true
