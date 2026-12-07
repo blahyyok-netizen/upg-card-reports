@@ -40,7 +40,7 @@ export default function SettingsPage() {
       const res = await fetch('/api/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ login, password }),
+        body: JSON.stringify({ baseUrl, login, password }),
       });
       const j = (await res.json()) as { ok?: boolean; upgConfigured?: boolean; error?: string };
       if (!res.ok || !j.ok) throw new Error(j.error ?? `HTTP ${res.status}`);
@@ -59,7 +59,7 @@ export default function SettingsPage() {
       <h1 style={{ fontSize: 28, margin: '0 0 8px' }}>Налаштування</h1>
       <p style={{ color: '#999' }}>Логін і пароль реального акаунта UPG зберігаються в `.env` на сервері. Доступ захищено паролем адмінки.</p>
       <form onSubmit={save} style={{ display: 'grid', gap: 14, border: '1px solid #262628', borderRadius: 18, padding: 20, marginTop: 16, background: '#161618' }}>
-        <label className="field">Base URL<input value={baseUrl} readOnly /></label>
+        <label className="field">Base URL<input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} /></label>
         <label className="field">Логін UPG<input value={login} onChange={(e) => setLogin(e.target.value)} placeholder="Логін від UPG" /></label>
         <label className="field">Пароль UPG<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Залиште порожнім, щоб не змінювати" /></label>
         <div>Status: {configured ? 'реальний акаунт підключено' : 'демо-режим'} • {status}</div>

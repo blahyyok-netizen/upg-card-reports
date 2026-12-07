@@ -2,7 +2,7 @@ module.exports = {
   apps: [
     {
       name: 'upgadminka',
-      script: 'server.js',
+      script: '.next/standalone/server.js',
       cwd: __dirname,
       instances: 1,
       exec_mode: 'fork',

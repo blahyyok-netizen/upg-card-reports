@@ -104,6 +104,41 @@ test('reports truncation when history has more than the supported page cap', asy
   await assert.rejects(() => getResource('card-history', '2026-11-01', '2026-11-30'), TruncatedError);
 });
 
+test('keeps the only page of data when the response has no meta or next link', async () => {
+  mockFetch((url) => url.endsWith('/login')
+    ? jsonResponse({ token: 'test-token' })
+    : jsonResponse({ data: [{ id: 1 }, { id: 2 }] }));
+  const { data } = await getResource('card-history', '2026-11-01', '2026-11-30');
+  assert.deepEqual(data, [{ id: 1 }, { id: 2 }]);
+});
+
+test('stops with TruncatedError when next links never end and meta is missing', async () => {
+  mockFetch((url) => {
+    if (url.endsWith('/login')) return jsonResponse({ token: 'test-token' });
+    return jsonResponse({ data: [{ id: 1 }], links: { next: 'https://example/next' } });
+  });
+  await assert.rejects(() => getResource('card-history', '2026-11-01', '2026-11-30'), TruncatedError);
+});
+
+test('re-login after 401 keeps previously cached data', async () => {
+  let balanceCalls = 0;
+  let cardsCalls = 0;
+  mockFetch((url) => {
+    if (url.endsWith('/login')) return jsonResponse({ token: 'test-token' });
+    if (url.includes('/fuel-card-balance')) {
+      balanceCalls += 1;
+      return jsonResponse({ data: [{ id: 1 }] });
+    }
+    cardsCalls += 1;
+    return cardsCalls === 1 ? jsonResponse({}, 401) : jsonResponse({ data: [{ id: 2 }] });
+  });
+  await getResource('balance');
+  await getResource('cards');
+  const again = await getResource('balance');
+  assert.equal(again.cached, true);
+  assert.equal(balanceCalls, 1);
+});
+
 test('rejects invalid history dates before making a request', async () => {
   mockFetch(() => { throw new Error('fetch should not be called'); });
   await assert.rejects(() => getResource('card-history', 'bad', '2026-11-30'), /date/);

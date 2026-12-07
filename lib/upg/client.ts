@@ -29,10 +29,14 @@ export function isConfigured(): boolean {
 }
 
 export function resetTokenCache(): void {
+  clearToken();
+  cacheClear();
+}
+
+function clearToken(): void {
   cachedToken = null;
   cachedAt = 0;
   inFlightLogin = null;
-  cacheClear();
 }
 
 function delay(ms: number): Promise<void> {
@@ -102,7 +106,7 @@ async function apiFetch<T>(path: string, method: string, body?: URLSearchParams,
       signal: AbortSignal.timeout(REQUEST_TIMEOUT),
     });
     if (res.status === 401 && !refreshed) {
-      resetTokenCache();
+      clearToken();
       t = await login();
       refreshed = true;
       continue;
@@ -122,9 +126,13 @@ async function fetchAllPages<T>(path: string, body: URLSearchParams, startedAt: 
   let page = 1;
   let lastPage = Number.POSITIVE_INFINITY;
   while (page <= lastPage) {
+    if (page > MAX_PAGES) {
+      throw new TruncatedError(`UPG history has more than ${MAX_PAGES} pages; maximum supported is ${MAX_PAGES}. Narrow the period.`);
+    }
     const p = new URLSearchParams(body.toString());
     p.set('page', String(page));
     const res = await apiFetch<T>(path, 'POST', p, startedAt);
+    out.push(...res.data);
     const metaLastPage = res.meta?.last_page;
     if (typeof metaLastPage === 'number') {
       if (metaLastPage > MAX_PAGES) {
@@ -134,7 +142,6 @@ async function fetchAllPages<T>(path: string, body: URLSearchParams, startedAt: 
     } else if (!res.links?.next) {
       break;
     }
-    out.push(...res.data);
     page += 1;
   }
   return out;

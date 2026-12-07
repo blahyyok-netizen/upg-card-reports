@@ -33,6 +33,16 @@ test('package start uses the standalone server', () => {
   assert.equal(packageJson.scripts.start, 'node .next/standalone/server.js');
 });
 
+test('pm2 config points at the standalone server that exists', () => {
+  const config = read('ecosystem.config.js');
+  assert.match(config, /script:\s*'\.next\/standalone\/server\.js'/);
+});
+
+test('reports page computes the default period per request', () => {
+  const page = read('app/reports/page.tsx');
+  assert.match(page, /export const dynamic = 'force-dynamic'/);
+});
+
 test('install.sh is a self-contained all-in-one setup without hardcoded hosts', () => {
   const script = read('install.sh');
   assert.match(script, /set -euo pipefail/);

@@ -18,6 +18,9 @@ export function cacheGet(key: string): unknown[] | null {
     store.delete(key);
     return null;
   }
+  // LRU: оновлюємо позицію, щоб часто вживаний запис не витіснявся першим.
+  store.delete(key);
+  store.set(key, hit);
   return hit.data;
 }
 

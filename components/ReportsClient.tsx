@@ -85,7 +85,6 @@ export default function ReportsClient({ from: initialFrom, to: initialTo }: { fr
   const [from, setFrom] = useState(initialFrom);
   const [to, setTo] = useState(initialTo);
   const [sort, setSort] = useState<SortState>(null);
-  const [cached, setCached] = useState(false);
   const requestId = useRef(0);
   const abortRef = useRef<AbortController | null>(null);
 
@@ -100,20 +99,18 @@ export default function ReportsClient({ from: initialFrom, to: initialTo }: { fr
     setLoading(true);
     setError('');
     setRows([]);
-    setCached(false);
     try {
       const qs = new URLSearchParams({ resource: cur });
       if (isHistory) { qs.set('date_from', from); qs.set('date_to', to); }
       if (force) qs.set('refresh', '1');
       const res = await fetch(`/api/upg?${qs.toString()}`, { signal: controller.signal, cache: 'no-store' });
-      const json = (await res.json()) as { data?: Row[]; error?: string; demo?: boolean; cached?: boolean };
+      const json = (await res.json()) as { data?: Row[]; error?: string; demo?: boolean };
       if (id !== requestId.current) return;
       if (!res.ok || !Array.isArray(json.data)) throw new Error(json.error ?? `HTTP ${res.status}`);
       setRows(cur === 'card-history'
         ? json.data.map((row) => ({ ...row, priceWithoutVat: priceWithoutVat(row.price), totalWithoutVat: totalWithoutVat(row.total) }))
         : json.data);
       setDemo(Boolean(json.demo));
-      setCached(Boolean(json.cached));
     } catch (e) {
       if (e instanceof DOMException && e.name === 'AbortError') return;
       if (id === requestId.current) {
@@ -206,7 +203,6 @@ export default function ReportsClient({ from: initialFrom, to: initialTo }: { fr
             )}
             <label className="field">Знайти<input value={q} onChange={(e) => { setQ(e.target.value); }} placeholder="Напр. 000 001" /></label>
             <button className="btn primary" disabled={busy} onClick={() => load(true)}>Показати</button>
-            {cached && !loading && <span style={{ color: '#999', fontSize: 13 }}>дані з кешу — «Показати» оновить з API</span>}
             <button className="btn" disabled={busy} onClick={() => exportServer('csv')}>CSV</button>
             <button className="btn" disabled={busy} onClick={() => exportServer('xlsx')}>XLSX</button>
             <button className="btn" disabled={busy} onClick={() => exportServer('json')}>JSON</button>
